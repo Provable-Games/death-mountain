@@ -1,0 +1,37 @@
+# Claude review through the org's shared reusable workflow, which owns routing,
+# prompt assembly, CLI setup and comment publication. Model and effort come from
+# the org Actions variables CLAUDE_REVIEW_MODEL and CLAUDE_REVIEW_EFFORT. This
+# repository supplies only .github/review-agents.json and
+# .github/prompts/death-mountain-review.md.
+# Callers track the moving v1 tag by org convention, so shared fixes need no
+# per-repository edit.
+name: PR Review
+
+on:
+  pull_request:
+    # converted_to_draft cancels a review in progress through the concurrency group.
+    # No `edited`: CodeRabbit edits the PR body here, and that bot-triggered run would
+    # cancel the review in progress and then fail (claude-code-action refuses bot actors).
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+
+concurrency:
+  group: pr-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # Drafts are not reviewed; marking a pull request ready runs the review.
+    if: ${{ !github.event.pull_request.draft }}
+    uses: Provable-Games/.github/.github/workflows/code-review.yml@v1
+    with:
+      # The previous workflow ran Claude only, and its review was advisory.
+      enable_codex: false
+    # A called workflow's job permissions can't exceed the caller's.
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      id-token: write
+    # Only the Claude review credential, not every secret this repository can read.
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
