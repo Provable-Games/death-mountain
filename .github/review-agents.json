@@ -1,0 +1,10 @@
+{
+  "agents": [
+    {
+      "agent_id": "death-mountain",
+      "agent_name": "Death Mountain Reviewer",
+      "prompt_file": ".github/prompts/death-mountain-review.md",
+      "diff_paths": ["."]
+    }
+  ]
+}
